@@ -1,0 +1,21 @@
+@startuml
+title Warm House Context Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+'!include ./C4_PlantUML/C4_Component.puml
+
+Person(User, "User", "A user of Warm House system")
+Person(Support, "Support", "An support team managing the system")
+System(WarmHouse, "Warm House", "System tracks devices and controls them")
+
+System_Ext(Iots, "Third-Party IOTs", "External iot devices")
+System_Ext(PaymentProvider, "Payment Provider", "External payment system")
+
+Rel(User, WarmHouse, "Registers in system, register, tracks and control devices")
+Rel(Support, WarmHouse, "Provides support to user, monitor system health")
+Rel(WarmHouse, Iots, "Fetches and changes device status")
+Rel(WarmHouse, PaymentProvider, "Request payment handling")
+
+@enduml

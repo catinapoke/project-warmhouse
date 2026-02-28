@@ -1,0 +1,26 @@
+@startuml
+title Warm House Container Diagram
+
+top to bottom direction
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(User, "User", "A user of Warm House system")
+Person(Support, "Support", "An support team managing the system")
+System(WarmHouseSystem, "Warm House", "System tracks devices and controls them")
+
+Container_Boundary(WarmHouseSystem, "Warmhouse System") {
+  Container(WebApp, "Web Application", "Vue.js", "Handles user interactions")
+  Container(DeviceAdapter, "Device Adapter", "Golang", "Works in user local network and interacts with third-party devices")
+  Container(Database, "Service Database", "PostgreSQL", "Stores user data in warm house system")
+  Container(UserDatabase, "Local Database", "SQLite", "Stores local device data")
+}
+
+System_Ext(Iots, "Third-Party IOTs", "External iot devices")
+
+Rel(User, WebApp, "Uses the system")
+Rel(Support, WebApp,"Manages the system")
+Rel(DeviceAdapter,UserDatabase,"Reads/Writes device data")
+Rel(WebApp,DeviceAdapter,"Request device state")
+Rel(WebApp,Database,"Read/writes user data, register device adapter")
+Rel(DeviceAdapter,Iots,"Fetches device data")
+@enduml
