@@ -7,15 +7,14 @@ top to bottom direction
 '!include ./C4_PlantUML/C4_Component.puml
 
 Person(User, "User", "A user of Warm House system")
-Person(Support, "Support", "An support team managing the system")
 System(WarmHouse, "Warm House", "System tracks devices and controls them")
 
 System_Ext(Iots, "Third-Party IOTs", "External iot devices")
-System_Ext(PaymentProvider, "Payment Provider", "External payment system")
+System_Ext(UserAuto, "User automatisation system", "User controlled system")
 
 Rel(User, WarmHouse, "Registers in system, register, tracks and control devices")
-Rel(Support, WarmHouse, "Provides support to user, monitor system health")
+Rel(User, UserAuto, "Set up user token and rules")
+Rel(UserAuto, WarmHouse, "Subscribe for device state updates, changes device state")
 Rel(WarmHouse, Iots, "Fetches and changes device status")
-Rel(WarmHouse, PaymentProvider, "Request payment handling")
 
 @enduml

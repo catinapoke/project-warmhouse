@@ -4,23 +4,46 @@ title Warm House Container Diagram
 top to bottom direction
 !includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
 
+'Проблемно настраивать сценарии внутри системы, мб стоит вывести наружу API чтению текущего состояния, записи состояния, получению событий через вебсокет
+'Мб стоит разделить работу с авторизацией и данные с девайсами. Данные пользователей - логин, пароль, привязки к домам с ролями и выпущенные токены с временем работы
+'Хаб кста может давать API работы, но токен получаешь в централизованном месте, публичный ключ получаешь только подписанный в центре
+
+'У устройств на стороне сервера приввязка хаба к дому и мб хранилище показаний в виде временных рядов
+
+
 Person(User, "User", "A user of Warm House system")
-Person(Support, "Support", "An support team managing the system")
 System(WarmHouseSystem, "Warm House", "System tracks devices and controls them")
 
 Container_Boundary(WarmHouseSystem, "Warmhouse System") {
-  Container(WebApp, "Web Application", "Vue.js", "Handles user interactions")
-  Container(DeviceAdapter, "Device Adapter", "Golang", "Works in user local network and interacts with third-party devices")
-  Container(Database, "Service Database", "PostgreSQL", "Stores user data in warm house system")
-  Container(UserDatabase, "Local Database", "SQLite", "Stores local device data")
+  Container(WebApp, "Web Application", "Vue.js", "Receives user interactions")
+  Container(AuthService, "Auth Service", "Golang", "Handles authentication and authorization, emission tokens, binds house and user, store user roles for house and binds hub to house")
+  ContainerDb(AuthDatabase, "Auth database", "PostgreSQL", "Stores user data, roles and bindings")
+  Container(HubConnect, "Hub Connector", "Handles web client requests for controling devices")
+  Container(DeviceHub, "Device Hub", "Rust (embedded)", "Works in user local network and interacts with third-party devices")
+  ContainerDb(DeviceDatabase, "Device Database", "PostgreSQL", "Stores user data in warm house system")
+  ContainerDb(HubDatabase, "Local Hub Database", "SQLite", "Stores local device data")
+  'Завести сервис телеметрии с сохраненными записями с привязкой к хабу
+  'Текущие значения все равно запрашивать через коннектор
 }
 
 System_Ext(Iots, "Third-Party IOTs", "External iot devices")
+System_Ext(UserAuto, "User automatisation system", "User controlled system")
 
-Rel(User, WebApp, "Uses the system")
-Rel(Support, WebApp,"Manages the system")
-Rel(DeviceAdapter,UserDatabase,"Reads/Writes device data")
-Rel(WebApp,DeviceAdapter,"Request device state")
-Rel(WebApp,Database,"Read/writes user data, register device adapter")
-Rel(DeviceAdapter,Iots,"Fetches device data")
+Rel(User, WebApp, "Register, request token, control devices, check device state")
+Rel(User, UserAuto, "Set up user token and rules")
+Rel(UserAuto, DeviceHub, "Subscribe for device state updates, changes device state")
+
+Rel(AuthService, AuthDatabase, "Read/writes user data, roles and bindings")
+Rel(WebApp, AuthService, "Register user, request token, set house and roles, register hub to house")
+Rel(WebApp, HubConnect, "Request device states and state changes")
+Rel(User, DeviceHub, "Init device hub with user token to assign it to house")
+Rel(DeviceHub, AuthService, "Register itself to house")
+
+Rel(DeviceHub, HubDatabase, "Reads/Writes device data")
+
+Rel(DeviceHub, HubConnect, "Push iot data changes")
+
+Rel(HubConnect, DeviceHub, "Sends device state change")
+Rel(HubConnect, DeviceDatabase, "Read/writes user data, register device hub")
+Rel(DeviceHub,Iots,"Pull device data and control devices")
 @enduml
