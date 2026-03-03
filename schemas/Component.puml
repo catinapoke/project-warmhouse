@@ -5,24 +5,46 @@ top to bottom direction
 
 !includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
 
-Container_Boundary(FitLifeSystem, "FitLife System") {
-  Container(WebApp, "Web Application", "Java, Spring", "Handles user interactions")
-  Container(Database, "Database", "PostgreSQL", "Stores user data and schedules")
+System_Boundary(WarmHouseSystem, "Warmhouse System") {
+  Container(WebApp, "Web Application", "Vue.js", "Receives user interactions")
+  Container(AuthService, "Auth Service", "Golang", "Handles authentication and authorization, emission tokens, binds house and user, store user roles for house and binds hub to house")
+  ContainerDb(AuthDatabase, "Auth database", "PostgreSQL", "Stores user data, roles and bindings")
+  Container(HubConnect, "Hub Connector", "Golang", "Handles requests for controling devices in user houses")
+  Container(DeviceHub, "Device Hub", "Rust (embedded)", "Works in user local network and interacts with third-party devices")
+  ContainerDb(HubDatabase, "Local Hub Database", "SQLite", "Stores local device data")
+  Container(TelemetryService, "Telemetry Service", "Golang", "Reads and writes telemetry data, generates reports")
+  ContainerDb(TelemetryDatabase, "Telemetry Database", "InfluxDB", "Stores telemetry data")
+  Container(APIGateway, "API Gateway", "Nginx", "Single point of entry for clients to access the system")
 }
 
-Container(WebApp, "Web Application", "Java, Spring") {
-  Component(AuthController, "AuthController", "Handles authentication and authorization")
-  Component(UserController, "UserController", "Manages user profiles")
-  Component(ScheduleController, "ScheduleController", "Manages schedules")
-  Component(PaymentController, "PaymentController", "Handles payment processing")
+Container(WebApp, "Web Application", "Vue.js") {
+  Component(Views, "Views", "Vue.js", "Displays user interface")
   Component(ServiceLayer, "Service Layer", "Business logic")
   Component(RepositoryLayer, "Repository Layer", "Data access logic")
 }
 
-Rel(AuthController,ServiceLayer,"Calls business logic")
-Rel(UserController,ServiceLayer,"Calls business logic")
-Rel(ScheduleController,ServiceLayer,"Calls business logic")
-Rel(PaymentController,ServiceLayer,"Calls business logic")
-Rel(ServiceLayer,RepositoryLayer,"Reads/Writes data")
-Rel(RepositoryLayer,Database,"Reads/Writes user data")
+Rel(Views,ServiceLayer,"Calls business logic")
+Rel(ServiceLayer,RepositoryLayer,"Reads/Writes data to database")
+Rel(RepositoryLayer,APIGateway,"Sends requests to API Gateway")
+
+Container(AuthService, "Auth Service", "Golang") {
+  Component(AuthController, "Auth Controller", "Handles authentication and authorization")
+  Component(AuthServiceLayer, "Service Layer", "Business logic")
+  Component(AuthRepositoryLayer, "Repository Layer", "Data access logic")
+}
+
+Rel(AuthController,AuthServiceLayer,"Calls business logic")
+Rel(AuthServiceLayer,AuthRepositoryLayer,"Reads/Writes data")
+Rel(AuthRepositoryLayer,AuthDatabase,"Reads/Writes data to database")
+
+Container(HubConnect, "Hub Connector", "Golang") {
+}
+
+Container(DeviceHub, "Device Hub", "Rust (embedded)") {
+}
+
+
+Container(TelemetryService, "Telemetry Service", "Golang") {
+}
+
 @enduml

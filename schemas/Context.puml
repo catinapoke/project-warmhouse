@@ -3,16 +3,17 @@ title Warm House Context Diagram
 
 top to bottom direction
 
-!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Context.puml
 '!include ./C4_PlantUML/C4_Component.puml
 
 Person(User, "User", "A user of Warm House system")
 System(WarmHouse, "Warm House", "System tracks devices and controls them")
 
 System_Ext(Iots, "Third-Party IOTs", "External iot devices")
-System_Ext(UserAuto, "User automatisation system", "User controlled system")
+'Пользователь может настроить сценарии через API хаба устройств
+System_Ext(UserAuto, "User automatisation system(Home Assistant)", "User controlled system in local network")
 
-Rel(User, WarmHouse, "Registers in system, register, tracks and control devices")
+Rel(User, WarmHouse, "Registers in system, register devices, tracks and control devices states")
 Rel(User, UserAuto, "Set up user token and rules")
 Rel(UserAuto, WarmHouse, "Subscribe for device state updates, changes device state")
 Rel(WarmHouse, Iots, "Fetches and changes device status")
