@@ -1,9 +1,11 @@
-@startuml
-title Warm House Web Application Component Diagram
+@startuml WarmHouseComponentDiagram
+title Warm House Component Diagram
 
 top to bottom direction
 
 !includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+'TODO: Продумать логику и модули компонентов по примеру AuthService
 
 System_Boundary(WarmHouseSystem, "Warmhouse System") {
   Container(WebApp, "Web Application", "Vue.js", "Receives user interactions")
@@ -17,6 +19,12 @@ System_Boundary(WarmHouseSystem, "Warmhouse System") {
   Container(APIGateway, "API Gateway", "Nginx", "Single point of entry for clients to access the system")
 }
 
+Rel(APIGateway, AuthService, "Requests authentication and authorization")
+Rel(APIGateway, HubConnect, "Requests device state changes")
+Rel(APIGateway, TelemetryService, "Requests telemetry data")
+
+Rel(HubConnect, DeviceHub, "Requests device state changes")
+
 Container(WebApp, "Web Application", "Vue.js") {
   Component(Views, "Views", "Vue.js", "Displays user interface")
   Component(ServiceLayer, "Service Layer", "Business logic")
@@ -29,22 +37,56 @@ Rel(RepositoryLayer,APIGateway,"Sends requests to API Gateway")
 
 Container(AuthService, "Auth Service", "Golang") {
   Component(AuthController, "Auth Controller", "Handles authentication and authorization")
-  Component(AuthServiceLayer, "Service Layer", "Business logic")
+  Component(AuthServiceLayer, "Service Layer", "Coordinates auth business logic")
+  Component(RegistrationService, "Registration Service", "Creates users and checks uniqueness")
+  Component(TokenService, "Token Service", "Issues JWT tokens and public key")
+  Component(HouseMembershipService, "House Membership Service", "Binds users to houses and manages house roles")
+  Component(HubBindingService, "Hub Binding Service", "Binds hubs to houses")
   Component(AuthRepositoryLayer, "Repository Layer", "Data access logic")
 }
 
-Rel(AuthController,AuthServiceLayer,"Calls business logic")
-Rel(AuthServiceLayer,AuthRepositoryLayer,"Reads/Writes data")
-Rel(AuthRepositoryLayer,AuthDatabase,"Reads/Writes data to database")
+Rel(AuthController, AuthServiceLayer, "Calls business logic")
+Rel(AuthServiceLayer, RegistrationService, "Creates users")
+Rel(AuthServiceLayer, TokenService, "Issues access/house tokens")
+Rel(AuthServiceLayer, HouseMembershipService, "Creates houses and manages roles")
+Rel(AuthServiceLayer, HubBindingService, "Binds hub to house")
+Rel(RegistrationService, AuthRepositoryLayer, "Reads/Writes users")
+Rel(HouseMembershipService, AuthRepositoryLayer, "Reads/Writes houses and memberships")
+Rel(HubBindingService, AuthRepositoryLayer, "Reads/Writes hubs")
+Rel(TokenService, AuthRepositoryLayer, "Reads membership for token claims")
+Rel(AuthServiceLayer, AuthRepositoryLayer, "Reads/Writes data")
+Rel(AuthRepositoryLayer, AuthDatabase, "Reads/Writes data to database")
 
 Container(HubConnect, "Hub Connector", "Golang") {
+  Component(HubConnectController, "Hub Connect Controller", "Handles hub connect requests")
+  Component(HubConnectServiceLayer, "Service Layer", "Business logic")
+  Component(HubConnectRepositoryLayer, "Repository Layer", "Data access logic")
 }
+
+Rel(HubConnectController, HubConnectServiceLayer, "Calls business logic")
+Rel(HubConnectServiceLayer, HubConnectRepositoryLayer, "Reads/Writes data")
 
 Container(DeviceHub, "Device Hub", "Rust (embedded)") {
+  Component(DeviceHubController, "Device Hub Controller", "Handles device hub requests")
+  Component(DeviceHubServiceLayer, "Service Layer", "Business logic")
+  Component(DevicesAdapter, "Devices Adapter", "Handles device state changes with third-party devices")
+  Component(DeviceHubRepositoryLayer, "Repository Layer", "Data access logic")
 }
 
+Rel(DeviceHubController,DeviceHubServiceLayer, "Calls business logic")
+Rel(DeviceHubServiceLayer,DeviceHubRepositoryLayer, "Reads/Writes data")
+Rel(DeviceHubServiceLayer,DevicesAdapter, "Sends device state changes to third-party devices")
+Rel(DeviceHubRepositoryLayer,HubDatabase, "Reads/Writes data to database")
+Rel(DeviceHubRepositoryLayer, APIGateway, "Sends device state changes")
 
 Container(TelemetryService, "Telemetry Service", "Golang") {
+  Component(TelemetryController, "Telemetry Controller", "Handles telemetry requests")
+  Component(TelemetryServiceLayer, "Service Layer", "Business logic")
+  Component(TelemetryRepositoryLayer, "Repository Layer", "Data access logic")
 }
+
+Rel(TelemetryController, TelemetryServiceLayer, "Calls business logic")
+Rel(TelemetryServiceLayer, TelemetryRepositoryLayer, "Reads/Writes data")
+Rel(TelemetryRepositoryLayer, TelemetryDatabase, "Reads/Writes data to database")
 
 @enduml
