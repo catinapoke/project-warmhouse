@@ -3,7 +3,7 @@ title Warm House Auth Service Code Diagram
 
 top to bottom direction
 
-!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4.puml
 
 'Контекст регистрации и авторизации
 'Контекст привязки пользователя к дому

@@ -1,0 +1,50 @@
+@startuml WarmHouseERDiagram
+title Warm House ER Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4.puml
+
+class User {
+  * uuid_id: string
+  --
+  +name: string
+  +email: string
+  +password_hash: string
+}
+
+class House {
+  *uuid_id: string
+  --
+  +name: string
+  +address: string
+}
+
+class Membership {
+  * user_uuid_id: string
+  * house_uuid_id: string
+  --
+  +role: string
+}
+
+class Hub {
+  * uuid_id: string
+  --
+  +house_uuid_id: string
+  +devices_ids: list<string>
+}
+
+class Device {
+  * uuid_id: string
+  --
+  +name: string
+  +type: string
+}
+
+User "1" -- "0..*" Membership : has roles in
+House "1" -- "0..*" Membership : contains members
+House "1" -- "0..*" Hub : has
+User "1" -- "0..*" House : owns
+Hub "1" -- "0..*" Device : has
+
+@enduml
