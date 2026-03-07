@@ -49,9 +49,78 @@ services:
     networks:
       - smarthome-network
 
+  # Новые сервисы
+  hub-connector:
+    build:
+      context: ./hub_connector
+      dockerfile: Dockerfile
+    container_name: hub-connector
+    environment:
+      - TELEMETRY_API_URL=http://telemetry-service:8084
+    ports:
+      - "8082:8082"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+  
+  auth-service:
+    build:
+      context: ./auth_service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  telemetry-service:
+    build:
+      context: ./telemetry_service
+      dockerfile: Dockerfile
+    container_name: telemetry-service
+    ports:
+      - "8084:8084"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  # Эти хабы вообще в сети пользователя должны быть, поэтому сделаю для них отдельную сеть  
+  device-hub:
+    build:
+      context: ./device_hub
+      dockerfile: Dockerfile
+    container_name: device-hub
+    environment:
+      - HUB_CONNECTOR_URL=http://localhost:8082
+    ports:
+      - "8085:8085"
+    restart: unless-stopped
+    networks:
+      - user-network
+
+  device-hub-2:
+    build:
+      context: ./device_hub
+      dockerfile: Dockerfile
+    container_name: device-hub-2
+    environment:
+      - HUB_CONNECTOR_URL=http://localhost:8082
+    ports:
+      - "8086:8085"
+    restart: unless-stopped
+    networks:
+      - user-network
+
+
+# Общие ресурсы
 volumes:
   postgres_data:
 
 networks:
   smarthome-network:
     driver: bridge
+
+  user-network:
+    driver: bridge
+

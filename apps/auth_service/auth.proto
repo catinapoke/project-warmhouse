@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "auth_service/proto";
+
+service Auth {
+    rpc Login(LoginRequest) returns (LoginResponse) {
+        option (google.api.http) = {
+            post: "/v1/auth:login"
+            body: "*"
+        };
+    }
+
+    rpc Register(RegisterRequest) returns (RegisterResponse) {
+        option (google.api.http) = {
+            post: "/v1/auth:register"
+            body: "*"
+        };
+    }
+
+    rpc BindUserToHouse(BindUserToHouseRequest) returns (BindUserToHouseResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses:bindUser"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    rpc AssignUserRole(AssignUserRoleRequest) returns (AssignUserRoleResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses/{house_id}:assignRole"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    rpc RegisterHubToHouse(RegisterHubToHouseRequest) returns (RegisterHubToHouseResponse) {}
+
+    rpc GetHubPublicKey(GetHubPublicKeyRequest) returns (GetHubPublicKeyResponse) {}
+}
+
+enum HouseRole {
+    HOUSE_ROLE_UNSPECIFIED = 0;
+    HOUSE_ROLE_OWNER = 1;
+    HOUSE_ROLE_ADMIN = 2;
+    HOUSE_ROLE_MEMBER = 3;
+    HOUSE_ROLE_GUEST = 4;
+}
+
+message LoginRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string token = 1;
+    string user_id = 2;
+}
+
+message RegisterRequest {
+    string email = 1;
+    string password = 2;
+    string name = 3;
+}
+
+message RegisterResponse {
+    string token = 1;
+    string user_id = 2;
+}
+
+message BindUserToHouseRequest {
+    string user_id = 1;
+    string house_number = 2;
+}
+
+message BindUserToHouseResponse {}
+
+message AssignUserRoleRequest {
+    string house_id = 1;
+    string user_id = 2;
+    HouseRole role = 3;
+}
+
+message AssignUserRoleResponse {}
+
+message RegisterHubToHouseRequest {
+    string house_id = 1;
+    string hub_id = 2;
+}
+
+message RegisterHubToHouseResponse {}
+
+message GetHubPublicKeyRequest {
+    string hub_id = 1;
+    string token = 2;
+}
+
+message GetHubPublicKeyResponse {
+    string public_key = 1;
+}
