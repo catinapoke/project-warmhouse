@@ -705,7 +705,7 @@ const file_auth_service_auth_proto_rawDesc = "" +
 	"\x10HOUSE_ROLE_OWNER\x10\x01\x12\x14\n" +
 	"\x10HOUSE_ROLE_ADMIN\x10\x02\x12\x15\n" +
 	"\x11HOUSE_ROLE_MEMBER\x10\x03\x12\x14\n" +
-	"\x10HOUSE_ROLE_GUEST\x10\x042\xb2\x04\n" +
+	"\x10HOUSE_ROLE_GUEST\x10\x042\xd3\x04\n" +
 	"\x04Auth\x12A\n" +
 	"\x05Login\x12\r.LoginRequest\x1a\x0e.LoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth:login\x12M\n" +
 	"\bRegister\x12\x10.RegisterRequest\x1a\x11.RegisterResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth:register\x12y\n" +
@@ -716,8 +716,8 @@ const file_auth_service_auth_proto_rawDesc = "" +
 	"\x0eAssignUserRole\x12\x16.AssignUserRoleRequest\x1a\x17.AssignUserRoleResponse\"@\x92A\x12b\x10\n" +
 	"\x0e\n" +
 	"\n" +
-	"BearerAuth\x12\x00\x82\xd3\xe4\x93\x02%:\x01*\" /v1/houses/{house_id}:assignRole\x12O\n" +
-	"\x12RegisterHubToHouse\x12\x1a.RegisterHubToHouseRequest\x1a\x1b.RegisterHubToHouseResponse\"\x00\x12F\n" +
+	"BearerAuth\x12\x00\x82\xd3\xe4\x93\x02%:\x01*\" /v1/houses/{house_id}:assignRole\x12p\n" +
+	"\x12RegisterHubToHouse\x12\x1a.RegisterHubToHouseRequest\x1a\x1b.RegisterHubToHouseResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/houses:registerHub\x12F\n" +
 	"\x0fGetHubPublicKey\x12\x17.GetHubPublicKeyRequest\x1a\x18.GetHubPublicKeyResponse\"\x00B\x14Z\x12auth_service/protob\x06proto3"
 
 var (

@@ -50,7 +50,12 @@ service Auth {
         };
     }
 
-    rpc RegisterHubToHouse(RegisterHubToHouseRequest) returns (RegisterHubToHouseResponse) {}
+    rpc RegisterHubToHouse(RegisterHubToHouseRequest) returns (RegisterHubToHouseResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses:registerHub"
+            body: "*"
+        };
+    }
 
     rpc GetHubPublicKey(GetHubPublicKeyRequest) returns (GetHubPublicKeyResponse) {}
 }

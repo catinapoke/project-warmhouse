@@ -93,6 +93,7 @@ services:
     container_name: device-hub
     environment:
       - HUB_CONNECTOR_URL=http://localhost:8082
+      - AUTH_HOST=host.docker.internal:8083
     ports:
       - "8085:8085"
     restart: unless-stopped
@@ -106,6 +107,7 @@ services:
     container_name: device-hub-2
     environment:
       - HUB_CONNECTOR_URL=http://localhost:8082
+      - AUTH_HOST=host.docker.internal:8083
     ports:
       - "8086:8085"
     restart: unless-stopped

@@ -26,7 +26,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	service := service.NewDeviceHubService()
+	service := service.NewDeviceHubService(os.Getenv("AUTH_HOST"))
 
 	if err := runService(ctx, service); err != nil {
 		log.Fatalf("service cannot be started: %v", err)
