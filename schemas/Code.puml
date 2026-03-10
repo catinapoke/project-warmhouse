@@ -1,0 +1,110 @@
+@startuml WarmHouseAuthServiceCode
+title Warm House Auth Service Code Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4.puml
+
+'Контекст регистрации и авторизации
+'Контекст привязки пользователя к дому
+'Контекст ролей
+
+class AuthController {
+  +register(name, email, password)
+  +login(email, password)
+  +createHouse(userId, name, address)
+  +addUserToHouse(ownerId, userId, houseId, role)
+  +removeUserFromHouse(ownerId, userId, houseId)
+  +getUser(requesterId, userId)
+  +getHouse(requesterId, houseId)
+  +bindHubToHouse(ownerId, houseId, hubId)
+  +getPublicKey()
+}
+
+class AuthService {
+  +register(cmd)
+  +login(cmd)
+  +createHouse(cmd)
+  +addUserToHouse(cmd)
+  +removeUserFromHouse(cmd)
+  +getUser(cmd)
+  +getHouse(cmd)
+  +bindHubToHouse(cmd)
+}
+
+class PasswordHasher {
+  +hash(password)
+  +verify(password, hash)
+}
+
+class TokenService {
+  +issueAccessToken(userId)
+  +issueHouseToken(userId, houseId, role)
+  +getPublicKey()
+}
+
+class UserRepository {
+  +save(user)
+  +changePassword(user)
+  +findByEmail(email)
+  +findById(userId)
+}
+
+class HouseRepository {
+  +save(house)
+  +findById(houseId)
+}
+
+class MembershipRepository {
+  +save(membership)
+  +findByUserAndHouse(userId, houseId)
+  +delete(userId, houseId)
+  +listByHouse(houseId)
+}
+
+class HubRepository {
+  +save(hub)
+  +findById(hubId)
+  +assignToHouse(hubId, houseId)
+}
+
+class User {
+  +uuid_id: string
+  +name: string
+  +email: string
+  +password_hash: string
+}
+
+class House {
+  +uuid_id: string
+  +name: string
+  +address: string
+  +owner_user_uuid_id: string
+}
+
+class Membership {
+  +id: int
+  +user_uuid_id: string
+  +house_uuid_id: string
+  +role: string
+}
+
+class Hub {
+  +uuid_id: string
+  +house_uuid_id: string
+}
+
+AuthController --> AuthService : calls
+AuthService --> PasswordHasher : hashes/verifies password
+AuthService --> TokenService : issues JWT/public key
+AuthService --> UserRepository : reads/writes user
+AuthService --> HouseRepository : reads/writes house
+AuthService --> MembershipRepository : manages roles
+AuthService --> HubRepository : binds hub to house
+
+User "1" -- "0..*" Membership : has roles in
+House "1" -- "0..*" Membership : contains members
+House "1" -- "0..*" Hub : has
+User "1" -- "0..*" House : owns
+
+@enduml

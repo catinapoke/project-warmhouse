@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "telemetry_service/proto";
+
+service Telemetry {
+    rpc WriteTelemetry(WriteTelemetryRequest) returns (WriteTelemetryResponse) {}
+
+    rpc GetDeviceTelemetryHistory(GetDeviceTelemetryHistoryRequest) returns (GetDeviceTelemetryHistoryResponse) {
+        option (google.api.http) = {
+            get: "/v1/devices/{device_id}/telemetry"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    rpc BuildHouseReport(BuildHouseReportRequest) returns (BuildHouseReportResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses/{house_id}:buildReport"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+}
+
+message WriteTelemetryRequest {
+    string device_id = 1;
+    repeated MetricValue metrics = 2;
+    google.protobuf.Timestamp timestamp = 3;
+}
+
+message WriteTelemetryResponse {}
+
+message GetDeviceTelemetryHistoryRequest {
+    string device_id = 1;
+    google.protobuf.Timestamp from = 2;
+    google.protobuf.Timestamp to = 3;
+}
+
+message GetDeviceTelemetryHistoryResponse {
+    repeated TelemetryPoint telemetry = 1;
+}
+
+message BuildHouseReportRequest {
+    string house_id = 1;
+    string report_type = 2;
+    google.protobuf.Timestamp from = 3;
+    google.protobuf.Timestamp to = 4;
+}
+
+message BuildHouseReportResponse {
+    string report_id = 1;
+    string report_url = 2;
+}
+
+message TelemetryPoint {
+    string device_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    repeated MetricValue metrics = 3;
+}
+
+message MetricValue {
+    string key = 1;
+    double numeric_value = 2;
+    string text_value = 3;
+    string unit = 4;
+}

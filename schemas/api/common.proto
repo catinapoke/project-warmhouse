@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/warmhouse/warmhouse/api/common";
+
+message KeyValue {
+    string key = 1;
+    string value = 2;
+}
+
+message DeviceState {
+    string device_id = 1;
+    string device_type = 2;
+    string room = 3;
+    bool online = 4;
+    string state = 5;
+    repeated KeyValue attributes = 6;
+}
+
+message DeviceChange {
+    string device_id = 1;
+    string target_state = 2;
+    google.protobuf.Timestamp changed_at = 3;
+    repeated KeyValue attributes = 4;
+}
+
+message TelemetryPoint {
+    string device_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    repeated MetricValue metrics = 3;
+}
+
+message MetricValue {
+    string key = 1;
+    double numeric_value = 2;
+    string text_value = 3;
+    string unit = 4;
+}

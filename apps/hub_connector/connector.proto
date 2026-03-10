@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "hub_connector/proto";
+
+service HubConnector {
+    // Пересылка данных с устройств в Telemetry сервис
+    // Передача команд управления устройствами в DeviceHub'ы
+
+    // Получение-состояния-устройств(house_id, filter) (devices)
+    rpc GetDeviceStates(GetDeviceStatesRequest) returns (GetDeviceStatesResponse) {
+        option (google.api.http) = {
+            get: "/v1/houses/{house_id}/devices"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // Изменение-состояния-устройства(device_id, target_state) ()
+    rpc SetDeviceState(SetDeviceStateRequest) returns (SetDeviceStateResponse) {
+        option (google.api.http) = {
+            post: "/v1/devices/{device_id}:setState"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // ConnectHub(stream)
+    // Постоянный двусторонний канал между сервером и хабом для команд и событий.
+    rpc ConnectHub(stream ConnectHubRequest) returns (stream ConnectHubResponse) {}
+
+    // Legacy Temperature API (to be removed)
+    // Get location temperature
+    rpc GetLocationTemperature(GetLocationTemperatureRequest) returns (GetLocationTemperatureResponse) {
+        option (google.api.http) = {
+            get: "/temperature"
+            response_body: "data"
+        };
+    }
+
+    // Get location temperature by sensor id
+    rpc GetLocationTemperatureBySensorID(GetLocationTemperatureBySensorIDRequest) returns (GetLocationTemperatureBySensorIDResponse) {
+        option (google.api.http) = {
+            get: "/temperature/{sensor_id}"
+            response_body: "data"
+        };
+    }
+}
+
+
+message GetDeviceStatesRequest {
+    string house_id = 1;
+    string room = 2;
+    string device_type = 3;
+    bool only_online = 4;
+}
+
+message GetDeviceStatesResponse {
+    repeated DeviceState devices = 1;
+}
+
+message SetDeviceStateRequest {
+    string device_id = 1;
+    string target_state = 2;
+    repeated KeyValue params = 3;
+}
+
+message SetDeviceStateResponse {}
+
+message ConnectHubRequest {
+    string hub_id = 1;
+    oneof payload {
+        HubHello hello = 2;
+        HubDeviceChanges device_changes = 3;
+        HubControlResult control_result = 4;
+        HubSyncDevicesResult sync_devices_result = 5;
+        HubTelemetryBatch telemetry = 6;
+    }
+}
+
+message ConnectHubResponse {
+    oneof payload {
+        ConnectHubAccepted accepted = 1;
+        HubControlCommand control_command = 2;
+        HubSyncDevicesCommand sync_devices_command = 3;
+        StreamAck ack = 4;
+    }
+}
+
+message DeviceState {
+    string device_id = 1;
+    string device_type = 2;
+    string room = 3;
+    bool online = 4;
+    string state = 5;
+    repeated KeyValue attributes = 6;
+}
+
+message KeyValue {
+    string key = 1;
+    string value = 2;
+}
+
+message DeviceChange {
+    string device_id = 1;
+    string target_state = 2;
+    google.protobuf.Timestamp changed_at = 3;
+    repeated KeyValue attributes = 4;
+}
+
+message HubHello {
+    string access_token = 1;
+    string firmware_version = 2;
+    repeated DeviceState devices = 3;
+}
+
+message HubDeviceChanges {
+    repeated DeviceChange device_changes = 1;
+}
+
+message HubControlResult {
+    string command_id = 1;
+    bool success = 2;
+    string error_message = 3;
+    DeviceState device_state = 4;
+}
+
+message HubSyncDevicesCommand {
+    string request_id = 1;
+}
+
+message HubTelemetryBatch {
+    repeated TelemetryPoint telemetry = 1;
+}
+
+message ConnectHubAccepted {
+    string session_id = 1;
+}
+
+message HubControlCommand {
+    string command_id = 1;
+    string device_id = 2;
+    string target_state = 3;
+    repeated KeyValue params = 4;
+}
+
+message HubSyncDevicesResult {
+    string request_id = 1;
+    repeated DeviceState devices = 2;
+}
+
+message TelemetryPoint {
+    string device_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    repeated MetricValue metrics = 3;
+}
+
+message MetricValue {
+    string key = 1;
+    double numeric_value = 2;
+    string text_value = 3;
+    string unit = 4;
+}
+
+message StreamAck {
+    string correlation_id = 1;
+    string message = 2;
+}
+
+// Legacy Temperature API (to be removed)
+message GetLocationTemperatureRequest {
+    string location_id = 1;
+}
+
+message GetLocationTemperatureResponse {
+    TemperatureData data = 1;
+}
+
+message GetLocationTemperatureBySensorIDRequest {
+    string sensor_id = 1;
+}
+
+message GetLocationTemperatureBySensorIDResponse {
+    TemperatureData data = 1;
+}
+
+message TemperatureData {
+    double temperature = 1;
+    string unit = 2;
+    google.protobuf.Timestamp timestamp = 3;
+    string location = 4;
+    string sensor_id = 5;
+    string sensor_type = 6;
+    string description = 7;
+}

@@ -1,0 +1,405 @@
+syntax = "proto3";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/warmhouse/warmhouse/api/sync";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+    info: {
+        title: "Warmhouse API";
+        version: "1.0";
+    };
+    security_definitions: {
+        security: {
+            key: "BearerAuth";
+            value: {
+                type: TYPE_API_KEY;
+                in: IN_HEADER;
+                name: "Authorization";
+                description: "Use the format: Bearer <token>";
+            }
+        }
+    };
+};
+
+service Auth {
+    // Регистрация и авторизация пользователей
+
+    // Логин(email, password) (token)
+    rpc Login(LoginRequest) returns (LoginResponse) {
+        option (google.api.http) = {
+            post: "/v1/auth:login"
+            body: "*"
+        };
+    }
+
+    // Регистрация(email, password) (token)
+    rpc Register(RegisterRequest) returns (RegisterResponse) {
+        option (google.api.http) = {
+            post: "/v1/auth:register"
+            body: "*"
+        };
+    }
+
+    // Привязка-пользователя-к-дому(house_number) ()
+    rpc BindUserToHouse(BindUserToHouseRequest) returns (BindUserToHouseResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses:bindUser"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // Назначение-роли-пользователю(house_id, user_id, role) ()
+    rpc AssignUserRole(AssignUserRoleRequest) returns (AssignUserRoleResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses/{house_id}:assignRole"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // Регистрация-хаба-за-домом(house_id, hub_id) ()
+    // Внутренний gRPC вызов от DeviceHub/Auth инфраструктуры, без REST.
+    rpc RegisterHubToHouse(RegisterHubToHouseRequest) returns (RegisterHubToHouseResponse) {}
+
+    // Получение-публичного-ключа-для-хаба(hub_id, token) (public_key)
+    // Внутренний gRPC вызов, нужен самому хабу при инициализации.
+    rpc GetHubPublicKey(GetHubPublicKeyRequest) returns (GetHubPublicKeyResponse) {}
+}
+
+service HubConnector {
+    // Пересылка данных с устройств в Telemetry сервис
+    // Передача команд управления устройствами в DeviceHub'ы
+
+    // Получение-состояния-устройств(house_id, filter) (devices)
+    rpc GetDeviceStates(GetDeviceStatesRequest) returns (GetDeviceStatesResponse) {
+        option (google.api.http) = {
+            get: "/v1/houses/{house_id}/devices"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // Изменение-состояния-устройства(device_id, target_state) ()
+    rpc SetDeviceState(SetDeviceStateRequest) returns (SetDeviceStateResponse) {
+        option (google.api.http) = {
+            post: "/v1/devices/{device_id}:setState"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // ConnectHub(stream)
+    // Постоянный двусторонний канал между сервером и хабом для команд и событий.
+    rpc ConnectHub(stream ConnectHubRequest) returns (stream ConnectHubResponse) {}
+}
+
+service Telemetry {
+    // Запись данных с устройств и создание отчетов
+
+    // Запись-телеметрии(device_id, metrics, timestamp) ()
+    // Межсервисный вызов от HubConnector/DeviceHub, REST не нужен.
+    rpc WriteTelemetry(WriteTelemetryRequest) returns (WriteTelemetryResponse) {}
+
+    // Получение-истории-устройства(device_id, range) (telemetry)
+    rpc GetDeviceTelemetryHistory(GetDeviceTelemetryHistoryRequest) returns (GetDeviceTelemetryHistoryResponse) {
+        option (google.api.http) = {
+            get: "/v1/devices/{device_id}/telemetry"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+
+    // Построение-отчета(house_id, report_type, range) (report)
+    rpc BuildHouseReport(BuildHouseReportRequest) returns (BuildHouseReportResponse) {
+        option (google.api.http) = {
+            post: "/v1/houses/{house_id}:buildReport"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+}
+
+service DeviceHub {
+    // Управление устройствами
+
+    // Инициализация-хаба(user_token, house_id) (hub_id, public_key)
+    // Пользователь вызывает локально на своем хабе; в процессе хаб регистрируется за домом.
+    rpc InitializeHub(InitializeHubRequest) returns (InitializeHubResponse) {
+        option (google.api.http) = {
+            post: "/v1/hubs:initialize"
+            body: "*"
+        };
+        option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+            security: {
+                security_requirement: {
+                    key: "BearerAuth";
+                    value: {}
+                }
+            }
+        };
+    }
+}
+
+enum HouseRole {
+    HOUSE_ROLE_UNSPECIFIED = 0;
+    HOUSE_ROLE_OWNER = 1;
+    HOUSE_ROLE_ADMIN = 2;
+    HOUSE_ROLE_MEMBER = 3;
+    HOUSE_ROLE_GUEST = 4;
+}
+
+message LoginRequest {
+    string email = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string token = 1;
+    string user_id = 2;
+}
+
+message RegisterRequest {
+    string email = 1;
+    string password = 2;
+    string name = 3;
+}
+
+message RegisterResponse {
+    string token = 1;
+    string user_id = 2;
+}
+
+message BindUserToHouseRequest {
+    string user_id = 1;
+    string house_number = 2;
+}
+
+message BindUserToHouseResponse {}
+
+message AssignUserRoleRequest {
+    string house_id = 1;
+    string user_id = 2;
+    HouseRole role = 3;
+}
+
+message AssignUserRoleResponse {}
+
+message RegisterHubToHouseRequest {
+    string house_id = 1;
+    string hub_id = 2;
+}
+
+message RegisterHubToHouseResponse {}
+
+message GetHubPublicKeyRequest {
+    string hub_id = 1;
+    string token = 2;
+}
+
+message GetHubPublicKeyResponse {
+    string public_key = 1;
+}
+
+message GetDeviceStatesRequest {
+    string house_id = 1;
+    string room = 2;
+    string device_type = 3;
+    bool only_online = 4;
+}
+
+message GetDeviceStatesResponse {
+    repeated DeviceState devices = 1;
+}
+
+message SetDeviceStateRequest {
+    string device_id = 1;
+    string target_state = 2;
+    repeated KeyValue params = 3;
+}
+
+message SetDeviceStateResponse {}
+
+message ConnectHubRequest {
+    string hub_id = 1;
+    oneof payload {
+        HubHello hello = 2;
+        HubDeviceChanges device_changes = 3;
+        HubControlResult control_result = 4;
+        HubSyncDevicesResult sync_devices_result = 5;
+        HubTelemetryBatch telemetry = 6;
+    }
+}
+
+message ConnectHubResponse {
+    oneof payload {
+        ConnectHubAccepted accepted = 1;
+        HubControlCommand control_command = 2;
+        HubSyncDevicesCommand sync_devices_command = 3;
+        StreamAck ack = 4;
+    }
+}
+
+message WriteTelemetryRequest {
+    string device_id = 1;
+    repeated MetricValue metrics = 2;
+    google.protobuf.Timestamp timestamp = 3;
+}
+
+message WriteTelemetryResponse {}
+
+message GetDeviceTelemetryHistoryRequest {
+    string device_id = 1;
+    google.protobuf.Timestamp from = 2;
+    google.protobuf.Timestamp to = 3;
+}
+
+message GetDeviceTelemetryHistoryResponse {
+    repeated TelemetryPoint telemetry = 1;
+}
+
+message BuildHouseReportRequest {
+    string house_id = 1;
+    string report_type = 2;
+    google.protobuf.Timestamp from = 3;
+    google.protobuf.Timestamp to = 4;
+}
+
+message BuildHouseReportResponse {
+    string report_id = 1;
+    string report_url = 2;
+}
+
+message InitializeHubRequest {
+    string user_token = 1;
+    string house_id = 2;
+}
+
+message InitializeHubResponse {
+    string house_id = 1;
+    string hub_id = 2;
+    string public_key = 3;
+}
+
+message HubHello {
+    string access_token = 1;
+    string firmware_version = 2;
+    repeated DeviceState devices = 3;
+}
+
+message ConnectHubAccepted {
+    string session_id = 1;
+}
+
+message HubControlCommand {
+    string command_id = 1;
+    string device_id = 2;
+    string target_state = 3;
+    repeated KeyValue params = 4;
+}
+
+message HubControlResult {
+    string command_id = 1;
+    bool success = 2;
+    string error_message = 3;
+    DeviceState device_state = 4;
+}
+
+message HubDeviceChanges {
+    repeated DeviceChange device_changes = 1;
+}
+
+message HubSyncDevicesCommand {
+    string request_id = 1;
+}
+
+message HubSyncDevicesResult {
+    string request_id = 1;
+    repeated DeviceState devices = 2;
+}
+
+message HubTelemetryBatch {
+    repeated TelemetryPoint telemetry = 1;
+}
+
+message StreamAck {
+    string correlation_id = 1;
+    string message = 2;
+}
+
+message DeviceState {
+    string device_id = 1;
+    string device_type = 2;
+    string room = 3;
+    bool online = 4;
+    string state = 5;
+    repeated KeyValue attributes = 6;
+}
+
+message DeviceChange {
+    string device_id = 1;
+    string target_state = 2;
+    google.protobuf.Timestamp changed_at = 3;
+    repeated KeyValue attributes = 4;
+}
+
+message TelemetryPoint {
+    string device_id = 1;
+    google.protobuf.Timestamp timestamp = 2;
+    repeated MetricValue metrics = 3;
+}
+
+message MetricValue {
+    string key = 1;
+    double numeric_value = 2;
+    string text_value = 3;
+    string unit = 4;
+}
+
+message KeyValue {
+    string key = 1;
+    string value = 2;
+}

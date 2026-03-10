@@ -1,0 +1,62 @@
+asyncapi: 3.1.0
+info:
+  title: Warm House Telemetry API
+  version: 1.0.0
+  description: >
+    Contract for telemetry data transfer from Hub Connector to Telemetry
+    Service.
+defaultContentType: application/json
+channels:
+  hubTelemetry:
+    address: hub.telemetry.data
+    description: >-
+      Channel used by Hub Connector to send device telemetry to Telemetry
+      Service.
+    messages:
+      telemetryMessage:
+        $ref: '#/components/messages/telemetryMessage'
+operations:
+  sendTelemetry:
+    action: send
+    summary: Hub Connector publishes device telemetry.
+    channel:
+      $ref: '#/channels/hubTelemetry'
+    messages:
+      - $ref: '#/channels/hubTelemetry/messages/telemetryMessage'
+  receiveTelemetry:
+    action: receive
+    summary: Telemetry Service receives device telemetry.
+    channel:
+      $ref: '#/channels/hubTelemetry'
+    messages:
+      - $ref: '#/channels/hubTelemetry/messages/telemetryMessage'
+components:
+  messages:
+    telemetryMessage:
+      name: telemetryMessage
+      title: Device telemetry message
+      summary: Telemetry payload sent from Hub Connector to Telemetry Service.
+      payload:
+        $ref: '#/components/schemas/TelemetryPayload'
+  schemas:
+    TelemetryPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - hub_id
+        - device_id
+        - value
+        - timestamp
+      properties:
+        hub_id:
+          type: string
+          description: Unique identifier of the hub.
+        device_id:
+          type: string
+          description: Unique identifier of the device.
+        value:
+          description: Telemetry value produced by the device.
+        timestamp:
+          type: string
+          format: date-time
+          description: Time when the telemetry value was produced.
